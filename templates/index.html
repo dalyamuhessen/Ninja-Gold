@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ninja Gold</title>
+    <link rel="stylesheet" href="{{url_for('static',filename='css/style.css')}}" />
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>⚔️ Ninja Gold</h1>
+            <p class="sub">Earn {{ win_target }} gold in {{ max_moves }} moves to win</p>
+        </div>
+        <div class="gold-display">
+            <div class="meta">Move {{ moves }}/{{ max_moves }}</div>
+            <div class="amount">🪙 {{ gold }}</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ [((gold / win_target) * 100), 100]|min }}%"></div>
+            </div>
+            <div style="font-size:.7rem; color:#666; font-family:sans-serif; margin-top:3px;">
+                {{ ((gold / win_target) * 100)|round|int }}% of {{ win_target }} goal
+            </div>
+        </div>
+    </header>
+
+    <main>
+
+        {% if game_over %}
+        <div class="game-over-banner {{ game_over }}">
+            <div class="icon">{{ '🏆' if game_over == 'win' else '💀' }}</div>
+            <h2>{{ 'Victory!' if game_over == 'win' else 'Defeated!' }}</h2>
+            <p>
+                {% if game_over == 'win' %}
+                You amassed {{ gold }} gold in {{ moves }} move{{ 's' if moves != 1 }}. The daimyo is impressed!
+                {% else %}
+                You ended with {{ gold }} gold after {{ moves }} moves. The ninja's pouch is empty.
+                {% endif %}
+            </p>
+            <a href="/reset"><button class="btn-reset">↺ Play Again</button></a>
+        </div>
+        {% endif %}
+
+        <!-- Location cards (disabled when game over) -->
+        <div class="cards" style="{{ 'opacity:.4; pointer-events:none;' if game_over else '' }}">
+            {% for key, loc in locations.items() %}
+            <div class="card {{ key }}">
+                <div class="icon">{{ loc.emoji }}</div>
+                <h2>{{ loc.label }}</h2>
+                <div class="range">
+                    {% if key == 'casino' %}earns/takes 0–50 golds
+                    {% else %}earns {{ loc.min }}–{{ loc.max }} golds{% endif %}
+                </div>
+                <form action="/process_money" method="post" style="width:100%">
+                    <input type="hidden" name="building" value="{{ key }}" />
+                    <input class="btn-gold" type="submit" value="Find Gold!" />
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Reset button mid-game -->
+        {% if not game_over and activities %}
+        <div class="controls">
+            <a href="/reset"><button class="btn-reset">↺ Reset Game</button></a>
+        </div>
+        {% endif %}
+
+        <!-- Activity log -->
+        <div class="log-label">
+            <span>Activities</span>
+            {% if activities %}<span>{{ activities|length }} action{{ 's' if activities|length != 1 }}</span>{% endif %}
+        </div>
+        <div class="log">
+            {% if not activities %}
+            <div class="log-empty">No activities yet — visit a location to begin.</div>
+            {% else %}
+            {% for entry in activities %}
+            <div class="log-entry {{ entry.kind }}">{{ entry.msg }}</div>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+    </main>
+</body>
+
+</html>
